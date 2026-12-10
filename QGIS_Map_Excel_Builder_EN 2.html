@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QGIS Map Excel Builder</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#d9e0ea;--blue:#1769e0;--blue2:#e9f2ff;--green:#16835d;--red:#c83f49;--amber:#a96500;--shadow:0 8px 28px rgba(24,45,80,.09)}
+*{box-sizing:border-box} body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,#0d3d75,#1769e0);color:white;padding:26px 32px}.wrap{max-width:1500px;margin:auto}h1{margin:0 0 6px;font-size:27px}header p{margin:0;opacity:.88}
+main{padding:22px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.tab{border:1px solid var(--line);background:#fff;padding:10px 15px;border-radius:10px;cursor:pointer;font-weight:700}.tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.panel{display:none}.panel.active{display:block}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px;margin-bottom:16px}.card h2,.card h3{margin-top:0}.grid{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:13px}.grid.two{grid-template-columns:repeat(2,minmax(240px,1fr))}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:12px;font-weight:800;color:#475467}.field small{color:var(--muted)}input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;font:inherit;background:#fff}textarea{min-height:112px;resize:vertical}.switchline{display:flex;align-items:center;gap:10px;font-weight:800}.switch{position:relative;width:46px;height:25px}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;border-radius:30px;background:#aeb8c6;cursor:pointer}.slider:before{content:"";position:absolute;width:19px;height:19px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}.switch input:checked+.slider{background:var(--blue)}.switch input:checked+.slider:before{transform:translateX(21px)}
+button{border:0;border-radius:9px;padding:9px 13px;font-weight:800;cursor:pointer}.primary{background:var(--blue);color:white}.secondary{background:var(--blue2);color:#114f9e}.danger{background:#feecee;color:var(--red)}.ghost{background:#eef1f5;color:#344054}.success{background:var(--green);color:white}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:14px 0}.spacer{flex:1}.status{padding:10px 12px;border-radius:9px;margin:10px 0;display:none}.status.show{display:block}.status.ok{background:#e6f7ef;color:#116343}.status.warn{background:#fff2d8;color:#7b4900}.status.err{background:#feecee;color:#9d252d}
+.tablebox{overflow:auto;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;min-width:900px}th,td{border-bottom:1px solid var(--line);padding:8px;vertical-align:middle;text-align:left}th{background:#f6f8fb;font-size:12px;color:#475467;position:sticky;top:0}td input,td select{min-width:120px}.tiny{padding:6px 9px}.num{width:84px}.muted{color:var(--muted)}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#edf3fb;color:#34506f;font-size:12px;font-weight:700}.figure-card{border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow:hidden}.figure-head{display:flex;gap:10px;align-items:center;background:#f7f9fc;padding:11px}.figure-body{padding:12px}.figure-head strong{flex:1}.row-actions{display:flex;gap:6px}.hidden{display:none!important}.checkrow{display:flex;gap:14px;flex-wrap:wrap;align-items:center}.checkitem{display:flex;gap:6px;align-items:center}.checkitem input{width:auto}.notice{border-left:4px solid var(--blue);background:#eef5ff;padding:10px 12px;border-radius:6px;color:#26466d}.preview{max-height:520px;overflow:auto}.footer-note{color:var(--muted);font-size:12px;margin-top:10px}@media(max-width:900px){.grid,.grid.two{grid-template-columns:1fr 1fr}}@media(max-width:600px){.grid,.grid.two{grid-template-columns:1fr}header{padding:20px}main{padding:12px}}
+.layer-order-controls{display:flex;gap:3px;align-items:center;white-space:nowrap}.order-icon{min-width:28px;width:28px;height:28px;padding:0;font-size:18px;line-height:28px;text-align:center}.maps-guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:12px 0}.maps-guide div{background:#f6f8fb;border:1px solid var(--line);border-radius:8px;padding:9px}.maps-guide code{font-weight:800;color:#114f9e}</style>
+</head>
+<body>
+<header><div class="wrap"><h1>QGIS Map Excel Builder</h1><p>Generate the Excel workbook used by your PyQGIS script without changing its logic.</p></div></header>
+<main class="wrap">
+<div class="tabs">
+<button class="tab active" data-tab="setup">1. Setup</button>
+<button class="tab" data-tab="layers">2. Common layers</button>
+<button class="tab" data-tab="figures">3. Generated figures</button>
+<button class="tab" data-tab="preview">4. Preview and Excel</button>
+</div>
+<section id="setup" class="panel active">
+<div class="card"><div class="switchline"><label class="switch"><input id="damMode" type="checkbox" checked><span class="slider"></span></label>Dam Break mode</div><p class="muted">When enabled, layers such as <b>nombreescenario_d</b>, <b>_v</b> y <b>_vxd</b>. When disabled, you can create figures manually.</p></div>
+<div id="damSettings" class="card"><h2>Dam Break generator</h2>
+<div class="grid two"><div class="field"><label>Scenarios, one per line</label><textarea id="scenarios" placeholder="MainDam_FF&#10;MainDam_SDF&#10;InternalDam_FF"></textarea><small>This text is used exactly as entered to build the layer name. In Dam Break mode, the result layer is appended to each figure after the common layers.</small></div><div class="field"><label>Display names, one per line in the same order (optional)</label><textarea id="displayNames" placeholder="Main Dam – Flood Failure&#10;Main Dam – Sunny Day Failure&#10;Internal Dam – Flood Failure"></textarea><small>If blank, the technical name is automatically formatted for display.</small></div></div>
+<h3>Variables</h3><div class="tablebox"><table><thead><tr><th>Use</th><th>Suffix</th><th>Title text</th><th>Legend</th><th>File code</th></tr></thead><tbody id="variableRows"></tbody></table></div>
+<div class="grid" style="margin-top:14px"><div class="field"><label>Title pattern</label><input id="titlePattern" value="{variable} – {scenario}"></div><div class="field"><label>Filename pattern</label><input id="filePattern" value="{scenario_code}_{variable_code}"></div><div class="field"><label>Order</label><select id="generationOrder"><option value="scenario">Scenario → Variable</option><option value="variable">Variable → Scenario</option></select></div><div class="field"><label>Result layer maps</label><input id="resultMaps" value="" placeholder="Blank = all maps + legend"><small>Blank by default, matching the script: all maps and legend. Values such as 0, 1, 0,1, and 1,2 are also supported.</small></div></div>
+</div>
+<div class="card"><h2>Shared settings</h2><div class="grid"><div class="field"><label>Export folder</label><input id="exportFolder" value="EDIT_EXPORT_PATH"></div><div class="field"><label>Default extent layer (optional)</label><input id="defaultExtent" placeholder="Blank = keep layout extent"><small>If both extent and scale are blank, the script retains the map settings from the layout.</small></div><div class="field"><label>Default scale (optional)</label><input id="defaultScale" type="number" placeholder="Blank = keep layout scale"><small>If blank, Excel does not specify a scale. The script retains the layout map settings unless an extent layer is provided.</small></div><div class="field"><label>Starting number</label><input id="startNumber" type="number" value="1"></div><div class="field"><label>Figure prefix</label><input id="figurePrefix" value="Figure X-"></div></div>
+<div class="toolbar"><button class="primary" id="generateBtn">Generate figures</button><button class="ghost" id="clearAllBtn">Clear project</button><span id="setupStatus" class="pill">0 figures</span></div></div>
+</section>
+<section id="layers" class="panel"><div class="card"><h2>Common layers</h2><p class="muted">These are copied to all figures. You can adjust individual figures afterward.</p><div class="toolbar"><button class="secondary" id="addCommon">+ Add layer</button><button class="ghost" id="applyCommon">Apply again to all figures</button></div><div class="tablebox"><table><thead><tr><th>Order</th><th>Exact QGIS layer name</th><th>Legend label</th><th>Map assignment</th><th>In legend</th><th></th></tr></thead><tbody id="commonRows"></tbody></table></div><div class="checkrow" style="margin-top:12px"><span class="pill">Blank: all maps + legend</span><span class="pill">0: legend only</span><span class="pill">1: Map 1 only</span><span class="pill">0,1: Map 1 + legend</span><span class="pill">1,2: Maps 1 and 2</span></div><div class="card" style="box-shadow:none;margin-top:14px"><h3 style="margin-bottom:6px">Maps field guide</h3><p class="muted" style="margin-top:0">The number indicates which map displays the layer. <b>0</b> represents the legend, not a map.</p><div class="maps-guide"><div><code>Blank</code><br>All maps + legend</div><div><code>0</code><br>Legend only</div><div><code>1</code><br>Map 1 only, no legend</div><div><code>2</code><br>Map 2 only, no legend</div><div><code>1,2</code><br>Maps 1 and 2, no legend</div><div><code>0,1</code><br>Map 1 + legend</div><div><code>0,2</code><br>Map 2 + legend</div><div><code>0,1,2</code><br>Maps 1 and 2 + legend</div></div><p class="footer-note"><b>Example:</b> to show a layer only on the second map and in the legend, enter <code>0,2</code>.</p></div><div class="notice" style="margin-top:12px">The assignment follows the script logic: <b>blank = all maps + legend</b>; <b>0 = legend only</b>; <b>1 = Map 1</b>; <b>1,2 = Maps 1 and 2</b>; <b>0,1 = Map 1 + legend</b>. If you enter only <b>0</b>, the app automatically enables “In legend”.</div></div></section>
+<section id="figures" class="panel"><div class="card"><div class="notice"><b>You do not need to fill out this section.</b> It is populated automatically. When you edit or delete a layer or figure, the app immediately saves the change in the browser. Switching tabs or closing and reopening the app does not restore deleted layers. Use <b>↟</b> to move a layer to the very top, <b>↑</b> to move up one position, <b>↓</b> to move down one position y <b>↡</b> to move it to the very bottom. This order is saved to Excel and used in the legend. You can clear the Maps field manually or use <b>Clear</b>. Only the <b>Generate figures</b> button rebuilds the full series and replaces manual edits. Extent layer and Scale can be left blank to retain the layout map settings.</div><div class="toolbar"><h2 style="margin:0">Automatically generated figures</h2><span class="spacer"></span><button class="secondary" id="addManual">+ Manual figure</button><button class="ghost" id="renumber">Renumber</button></div><details class="notice" style="margin:12px 0"><summary style="cursor:pointer;font-weight:800">What should I enter in Maps?</summary><div class="maps-guide"><div><code>Blank</code>: all + legend</div><div><code>0</code>: legend only</div><div><code>1</code>: Map 1 only</div><div><code>2</code>: Map 2 only</div><div><code>1,2</code>: Maps 1 and 2</div><div><code>0,1</code>: Map 1 + legend</div><div><code>0,2</code>: Map 2 + legend</div><div><code>0,1,2</code>: Maps 1 and 2 + legend</div></div></details><div id="figureList"></div></div></section>
+<section id="preview" class="panel"><div class="card"><h2>Validation</h2><div id="validation" class="status"></div><div class="toolbar"><label class="secondary" style="padding:9px 13px;border-radius:9px;font-weight:800;cursor:pointer">Import existing Excel<input id="importXlsx" type="file" accept=".xlsx" class="hidden"></label><button class="primary" id="refreshPreview">Refresh preview</button><button class="success" id="downloadXlsx">Download depth_maps3.xlsx</button><button class="ghost" id="saveJson">Save JSON configuration</button><label class="ghost" style="padding:9px 13px;border-radius:9px;font-weight:800;cursor:pointer">Load JSON<input id="loadJson" type="file" accept=".json" class="hidden"></label></div><div id="importStatus" class="status"></div><p class="footer-note">You can import an existing workbook with the same format: columns A–F and Layer / Legend / Maps triplets starting at G. The app loads the rows as editable figures and lets you download an updated XLSX.</p></div><div class="card preview"><div id="previewTable"></div></div></section>
+</main>
+<script>
+let manualEditsLocked=false;
+const state={variables:[
+ {use:true,suffix:'_d',title:'Maximum Flood Depth',legend:'Maximum Flood Depth (m)',code:'D'},
+ {use:true,suffix:'_v',title:'Maximum Flood Velocity',legend:'Maximum Flood Velocity (m/s)',code:'V'},
+ {use:true,suffix:'_vxd',title:'Maximum Depth-Velocity Product',legend:'Depth × Velocity (m²/s)',code:'VxD'}],common:[],figures:[]};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function esc(v){return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function cleanCode(v){return String(v).trim().replace(/[^A-Za-z0-9_-]+/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'')}
+function prettyScenario(s){return s.replace(/_/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/\bFF\b/gi,'Flood Failure').replace(/\bSDF\b/gi,'Sunny Day Failure').replace(/\b\w/g,c=>c.toUpperCase())}
+function mapsValue(raw,legendOn){let s=String(raw??'').trim();if(s==='0')return'0';if(!s)return legendOn?'':'1';let nums=s.split(',').map(x=>x.trim()).filter(Boolean);nums=nums.filter((v,i,a)=>a.indexOf(v)===i);if(legendOn&&!nums.includes('0'))nums.unshift('0');if(!legendOn)nums=nums.filter(x=>x!=='0');return nums.join(',')}
+function renderVariables(){ $('#variableRows').innerHTML=state.variables.map((v,i)=>`<tr><td><input type="checkbox" data-v="use" data-i="${i}" ${v.use?'checked':''}></td><td><input data-v="suffix" data-i="${i}" value="${esc(v.suffix)}"></td><td><input data-v="title" data-i="${i}" value="${esc(v.title)}"></td><td><input data-v="legend" data-i="${i}" value="${esc(v.legend)}"></td><td><input data-v="code" data-i="${i}" value="${esc(v.code)}"></td></tr>`).join(''); }
+$('#variableRows').addEventListener('input',e=>{let i=+e.target.dataset.i,k=e.target.dataset.v;if(k)state.variables[i][k]=k==='use'?e.target.checked:e.target.value});
+function commonRow(c={},i){return `<tr><td><input class="num" type="number" data-c="order" data-i="${i}" value="${c.order??i+1}"></td><td><input data-c="name" data-i="${i}" value="${esc(c.name||'')}"></td><td><input data-c="legend" data-i="${i}" value="${esc(c.legend||'')}"></td><td><input data-c="maps" data-i="${i}" value="${esc(c.maps??'')}" placeholder="blank=all; 0=legend only"></td><td><input type="checkbox" data-c="showLegend" data-i="${i}" ${c.showLegend!==false?'checked':''}></td><td><button class="danger tiny" data-remove-common="${i}">Remove</button></td></tr>`}
+function renderCommon(){state.common.sort((a,b)=>(+a.order||0)-(+b.order||0));$('#commonRows').innerHTML=state.common.map(commonRow).join('')||'<tr><td colspan="6" class="muted">No common layers yet.</td></tr>'}
+$('#commonRows').addEventListener('input',e=>{let i=+e.target.dataset.i,k=e.target.dataset.c;if(!k)return;state.common[i][k]=k==='showLegend'?e.target.checked:e.target.value;if(k==='maps'&&e.target.value.trim()==='0'){state.common[i].showLegend=true;let cb=document.querySelector(`input[data-c="showLegend"][data-i="${i}"]`);if(cb)cb.checked=true}});
+$('#commonRows').addEventListener('click',e=>{if(e.target.dataset.removeCommon!==undefined){state.common.splice(+e.target.dataset.removeCommon,1);renderCommon()}});
+$('#addCommon').onclick=()=>{state.common.push({order:state.common.length+1,name:'',legend:'',maps:'',showLegend:true});renderCommon()};
+function cloneCommon(){return state.common.map(c=>({name:c.name,legend:c.showLegend?(c.legend||c.name):'HIDE',maps:mapsValue(c.maps,c.showLegend)}))}
+function updateStatus(){ $('#setupStatus').textContent=`${state.figures.length} figure(s)` }
+const STORAGE_KEY='HSM_QGIS_Map_Excel_Builder_v4';
+function saveWorkingState(){
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify({variables:state.variables,common:state.common,figures:state.figures,manualEditsLocked:true}))}catch(err){console.warn('Could not save local state:',err)}
+}
+function restoreWorkingState(){
+ try{const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return false;const saved=JSON.parse(raw);if(saved.variables)state.variables=saved.variables;if(saved.common)state.common=saved.common;if(saved.figures)state.figures=saved.figures;manualEditsLocked=true;return true}catch(err){console.warn('Could not restore local state:',err);return false}
+}
+
+let autoTimer=null;
+function lockManualEdits(){manualEditsLocked=true;clearTimeout(autoTimer);autoTimer=null;}
+function scheduleAutoGenerate(){ /* Automatic regeneration disabled intentionally. */ }
+function generate(navigate=true){
+ const scenarios=$('#scenarios').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean), displays=$('#displayNames').value.split(/\r?\n/).map(x=>x.trim());
+ if($('#damMode').checked&&!scenarios.length){alert('Enter at least one scenario.');return}
+ const vars=state.variables.filter(v=>v.use), order=$('#generationOrder').value, combos=[];
+ if($('#damMode').checked){if(order==='scenario') scenarios.forEach((s,si)=>vars.forEach(v=>combos.push([s,displays[si]||prettyScenario(s),v])));else vars.forEach(v=>scenarios.forEach((s,si)=>combos.push([s,displays[si]||prettyScenario(s),v])))}
+ const prefix=$('#figurePrefix').value,start=+$('#startNumber').value||1,folder=$('#exportFolder').value,extent=$('#defaultExtent').value,scale=$('#defaultScale').value;
+ const tp=$('#titlePattern').value,fp=$('#filePattern').value,resultMaps=$('#resultMaps').value;
+ state.figures=combos.map(([s,display,v],idx)=>({title:tp.replaceAll('{variable}',v.title).replaceAll('{scenario}',display).replaceAll('{scenario_code}',cleanCode(s)).replaceAll('{variable_code}',v.code),figNo:prefix+(start+idx),folder,filename:cleanCode(fp.replaceAll('{scenario}',display).replaceAll('{scenario_code}',cleanCode(s)).replaceAll('{variable}',v.title).replaceAll('{variable_code}',v.code)),extent,scale,layers:[...cloneCommon(),{name:s+v.suffix,legend:v.legend,maps:resultMaps}]}));
+ saveWorkingState();renderFigures();updateStatus();if(navigate)showTab('figures');
+}
+function renderFigures(){const box=$('#figureList');if(!state.figures.length){box.innerHTML='<p class="muted">Enter scenarios in Setup. Generated figures will appear here.</p>';return}box.innerHTML=state.figures.map((f,i)=>`<article class="figure-card"><div class="figure-head"><strong>${esc(f.figNo||'No number')} · ${esc(f.title||'Untitled')}</strong><div class="row-actions"><button class="ghost tiny" data-up="${i}">↑</button><button class="ghost tiny" data-down="${i}">↓</button><button class="secondary tiny" data-copy="${i}">Duplicate</button><button class="danger tiny" data-del="${i}">Delete</button></div></div><div class="figure-body"><div class="grid"><div class="field"><label>Title</label><input data-f="title" data-i="${i}" value="${esc(f.title)}"></div><div class="field"><label>Figure number</label><input data-f="figNo" data-i="${i}" value="${esc(f.figNo)}"></div><div class="field"><label>Folder</label><input data-f="folder" data-i="${i}" value="${esc(f.folder)}"></div><div class="field"><label>Filename</label><input data-f="filename" data-i="${i}" value="${esc(f.filename)}"></div><div class="field"><label>Extent layer</label><input data-f="extent" data-i="${i}" value="${esc(f.extent)}"></div><div class="field"><label>Scale</label><input data-f="scale" data-i="${i}" value="${esc(f.scale)}"></div></div><div class="toolbar"><b>Layers</b><button class="secondary tiny" data-add-layer="${i}">+ Layer</button></div><div class="tablebox"><table><thead><tr><th>Order</th><th>Layer name</th><th>Legend label</th><th>Maps</th><th></th></tr></thead><tbody data-layer-body="${i}">${f.layers.map((l,j)=>`<tr class="layer-row" data-figure-index="${i}" data-layer-index="${j}"><td><div class="layer-order-controls"><button type="button" class="ghost tiny order-icon" data-layer-top="${i},${j}" title="Move to top" aria-label="Move to top">↟</button><button type="button" class="ghost tiny order-icon" data-layer-up="${i},${j}" title="Move up one position" aria-label="Move up one position">↑</button><button type="button" class="ghost tiny order-icon" data-layer-down="${i},${j}" title="Move down one position" aria-label="Move down one position">↓</button><button type="button" class="ghost tiny order-icon" data-layer-bottom="${i},${j}" title="Move to bottom" aria-label="Move to bottom">↡</button></div></td><td><input data-l="name" data-i="${i}" data-j="${j}" value="${esc(l.name)}"></td><td><input data-l="legend" data-i="${i}" data-j="${j}" value="${esc(l.legend)}"></td><td><div style="display:flex;gap:6px;align-items:center"><input type="text" inputmode="text" autocomplete="off" data-l="maps" data-i="${i}" data-j="${j}" value="${esc(l.maps)}" placeholder="blank=all"><button type="button" class="ghost tiny" data-clear-maps="${i},${j}" title="Clear Maps field">Clear</button></div></td><td><button type="button" class="danger tiny" data-rem-layer="${i},${j}">Remove</button></td></tr>`).join('')}</tbody></table></div></div></article>`).join('')}
+$('#figureList').addEventListener('input',e=>{lockManualEdits();let i=+e.target.dataset.i;if(e.target.dataset.f)state.figures[i][e.target.dataset.f]=e.target.value;if(e.target.dataset.l){let j=+e.target.dataset.j;state.figures[i].layers[j][e.target.dataset.l]=e.target.value}saveWorkingState();});
+$('#figureList').addEventListener('click',e=>{
+ const btn=e.target.closest('button');if(!btn)return;const d=btn.dataset;
+ const isAction=d.del!==undefined||d.copy!==undefined||d.up!==undefined||d.down!==undefined||d.addLayer!==undefined||d.clearMaps!==undefined||d.layerTop!==undefined||d.layerUp!==undefined||d.layerDown!==undefined||d.layerBottom!==undefined||d.remLayer!==undefined;
+ if(!isAction)return;e.preventDefault();lockManualEdits();
+ if(d.del!==undefined)state.figures.splice(Number(d.del),1);
+ else if(d.copy!==undefined){const i=Number(d.copy);state.figures.splice(i+1,0,JSON.parse(JSON.stringify(state.figures[i])))}
+ else if(d.up!==undefined&&Number(d.up)>0){const i=Number(d.up);[state.figures[i-1],state.figures[i]]=[state.figures[i],state.figures[i-1]]}
+ else if(d.down!==undefined&&Number(d.down)<state.figures.length-1){const i=Number(d.down);[state.figures[i+1],state.figures[i]]=[state.figures[i],state.figures[i+1]]}
+ else if(d.addLayer!==undefined)state.figures[Number(d.addLayer)].layers.push({name:'',legend:'',maps:''});
+ else if(d.clearMaps!==undefined){const[i,j]=d.clearMaps.split(',').map(Number);state.figures[i].layers[j].maps=''}
+ else if(d.layerTop!==undefined){const[i,j]=d.layerTop.split(',').map(Number);if(j>0){const layers=state.figures[i].layers;const[moved]=layers.splice(j,1);layers.unshift(moved)}}
+ else if(d.layerUp!==undefined){const[i,j]=d.layerUp.split(',').map(Number);if(j>0){const layers=state.figures[i].layers;[layers[j-1],layers[j]]=[layers[j],layers[j-1]]}}
+ else if(d.layerDown!==undefined){const[i,j]=d.layerDown.split(',').map(Number);const layers=state.figures[i].layers;if(j<layers.length-1)[layers[j+1],layers[j]]=[layers[j],layers[j+1]]}
+ else if(d.layerBottom!==undefined){const[i,j]=d.layerBottom.split(',').map(Number);const layers=state.figures[i].layers;if(j<layers.length-1){const[moved]=layers.splice(j,1);layers.push(moved)}}
+ else if(d.remLayer!==undefined){const[i,j]=d.remLayer.split(',').map(Number);state.figures[i].layers.splice(j,1)}
+ saveWorkingState();renderFigures();updateStatus();
+});
+$('#addManual').onclick=()=>{lockManualEdits();state.figures.push({title:'',figNo:'',folder:$('#exportFolder').value,filename:'',extent:$('#defaultExtent').value,scale:$('#defaultScale').value,layers:cloneCommon()});renderFigures();updateStatus()};
+$('#renumber').onclick=()=>{lockManualEdits();let n=+$('#startNumber').value||1,p=$('#figurePrefix').value;state.figures.forEach((f,i)=>f.figNo=p+(n+i));renderFigures()};
+$('#applyCommon').onclick=()=>{lockManualEdits();state.figures.forEach(f=>{const names=new Set(f.layers.map(l=>l.name.toLowerCase()));cloneCommon().forEach(c=>{if(c.name&&!names.has(c.name.toLowerCase()))f.layers.push(c)})});renderFigures();alert('Missing common layers have been added.');};
+function validate(){let errs=[],warns=[],files=new Set();state.figures.forEach((f,i)=>{let n=i+1;if(!f.title)errs.push(`Row ${n}: Title is missing`);if(!f.folder)errs.push(`Row ${n}: export folder is missing`);if(!f.filename)errs.push(`Row ${n}: filename is missing`);let key=(f.folder+'|'+f.filename).toLowerCase();if(files.has(key))errs.push(`Row ${n}: duplicate filename/path`);files.add(key);if(f.scale&&isNaN(Number(f.scale)))errs.push(`Row ${n}: Scale is not numeric`);if(!f.layers.length)warns.push(`Row ${n}: has no layers`);f.layers.forEach((l,j)=>{if(!l.name)errs.push(`Row ${n}, layer ${j+1}: name is missing`);if(l.maps==='0'&&String(l.legend).toUpperCase()==='HIDE')warns.push(`Row ${n}, layer ${j+1}: legend only but marked HIDE`)})});return{errs,warns}}
+function rows(){let max=Math.max(0,...state.figures.map(f=>f.layers.length)),headers=['Title','Figure number','Export folder','Output filename','Extent layer name','Scale'];for(let i=1;i<=max;i++)headers.push(`Layer ${i}`,`Legend ${i}`,`Maps ${i}`);let data=[headers];state.figures.forEach(f=>{let r=[f.title,f.figNo,f.folder,f.filename,f.extent,f.scale];for(let i=0;i<max;i++){let l=f.layers[i]||{};r.push(l.name||'',l.legend||'',l.maps||'')}data.push(r)});return data}
+function preview(){let v=validate(),status=$('#validation');status.className='status show '+(v.errs.length?'err':v.warns.length?'warn':'ok');status.innerHTML=v.errs.length?'<b>Cannot export:</b><br>'+v.errs.map(esc).join('<br>'):v.warns.length?'<b>Warnings:</b><br>'+v.warns.map(esc).join('<br>'):'✓ Configuration is valid for export.';let data=rows();$('#previewTable').innerHTML=`<table><thead><tr>${data[0].map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${data.slice(1).map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;return v}
+// XLSX reader for existing workbooks (stored or deflated ZIP entries, no external library).
+function bytesToText(bytes){return new TextDecoder('utf-8').decode(bytes)}
+async function inflateRaw(bytes){
+ if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot decompress XLSX files. Open the app in an up-to-date version of Microsoft Edge or Chrome.');
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+ return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function unzipXlsx(arrayBuffer){
+ const bytes=new Uint8Array(arrayBuffer),view=new DataView(arrayBuffer);let eocd=-1;
+ for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--){if(view.getUint32(i,true)===0x06054b50){eocd=i;break}}
+ if(eocd<0)throw new Error('The file does not appear to be a valid XLSX.');
+ const entries=view.getUint16(eocd+10,true),centralOffset=view.getUint32(eocd+16,true),files={};let pos=centralOffset;
+ for(let n=0;n<entries;n++){
+  if(view.getUint32(pos,true)!==0x02014b50)throw new Error('Invalid Excel ZIP directory.');
+  const method=view.getUint16(pos+10,true),compSize=view.getUint32(pos+20,true),nameLen=view.getUint16(pos+28,true),extraLen=view.getUint16(pos+30,true),commentLen=view.getUint16(pos+32,true),localOffset=view.getUint32(pos+42,true);
+  const name=bytesToText(bytes.slice(pos+46,pos+46+nameLen));
+  if(view.getUint32(localOffset,true)!==0x04034b50)throw new Error('Invalid ZIP entry: '+name);
+  const localNameLen=view.getUint16(localOffset+26,true),localExtraLen=view.getUint16(localOffset+28,true),start=localOffset+30+localNameLen+localExtraLen,compressed=bytes.slice(start,start+compSize);
+  let data;if(method===0)data=compressed;else if(method===8)data=await inflateRaw(compressed);else throw new Error('Unsupported XLSX compression method: '+method);
+  files[name]=data;pos+=46+nameLen+extraLen+commentLen;
+ }
+ return files;
+}
+function xmlDoc(bytes){const doc=new DOMParser().parseFromString(bytesToText(bytes),'application/xml');if(doc.querySelector('parsererror'))throw new Error('Invalid internal Excel XML.');return doc}
+function colIndex(ref){let s=(ref.match(/[A-Z]+/i)||['A'])[0].toUpperCase(),n=0;for(const c of s)n=n*26+c.charCodeAt(0)-64;return n-1}
+function relationshipMap(doc){const map={};doc.querySelectorAll('Relationship').forEach(r=>map[r.getAttribute('Id')]=r.getAttribute('Target'));return map}
+function normalizedXlPath(target,base='xl/'){
+ let parts=(target.startsWith('/')?target.slice(1):base+target).split('/'),out=[];
+ for(const part of parts){if(part==='..')out.pop();else if(part!=='.'&&part!=='')out.push(part)}return out.join('/');
+}
+async function readXlsxRows(file){
+ const files=await unzipXlsx(await file.arrayBuffer());
+ if(!files['xl/workbook.xml'])throw new Error('xl/workbook.xml was not found.');
+ const wb=xmlDoc(files['xl/workbook.xml']),rels=files['xl/_rels/workbook.xml.rels']?relationshipMap(xmlDoc(files['xl/_rels/workbook.xml.rels'])):{};
+ const firstSheet=wb.querySelector('sheet');if(!firstSheet)throw new Error('The workbook contains no worksheets.');
+ const rid=firstSheet.getAttribute('r:id')||firstSheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+ let target=rels[rid]||'worksheets/sheet1.xml',sheetPath=normalizedXlPath(target,'xl/');
+ if(!files[sheetPath]&&files['xl/worksheets/sheet1.xml'])sheetPath='xl/worksheets/sheet1.xml';
+ if(!files[sheetPath])throw new Error('The first worksheet was not found.');
+ let shared=[];
+ if(files['xl/sharedStrings.xml']){const sdoc=xmlDoc(files['xl/sharedStrings.xml']);shared=[...sdoc.querySelectorAll('si')].map(si=>[...si.querySelectorAll('t')].map(x=>x.textContent).join(''))}
+ const sdoc=xmlDoc(files[sheetPath]),rows=[];
+ sdoc.querySelectorAll('sheetData > row').forEach(row=>{let arr=[];row.querySelectorAll('c').forEach(c=>{const idx=colIndex(c.getAttribute('r')||'A1'),type=c.getAttribute('t'),v=c.querySelector('v'),inline=c.querySelector('is');let value='';if(type==='s'&&v)value=shared[Number(v.textContent)]??'';else if(type==='inlineStr'&&inline)value=[...inline.querySelectorAll('t')].map(x=>x.textContent).join('');else if(type==='b'&&v)value=v.textContent==='1'?'TRUE':'FALSE';else if(v)value=v.textContent;arr[idx]=value});rows.push(arr)});
+ return rows;
+}
+function importRowsToFigures(data){
+ if(!data.length)throw new Error('The worksheet is empty.');
+ const h=(data[0]||[]).map(x=>String(x??'').trim().toLowerCase());
+ const required=['title','figure number','export folder','output filename','extent layer name','scale'];
+ const missing=required.filter(x=>!h.includes(x));if(missing.length)throw new Error('Required columns are missing: '+missing.join(', '));
+ const at=name=>h.indexOf(name),figures=[];
+ for(const r of data.slice(1)){
+  const title=String(r[at('title')]??'').trim();if(!title)continue;
+  const f={title,figNo:String(r[at('figure number')]??''),folder:String(r[at('export folder')]??''),filename:String(r[at('output filename')]??''),extent:String(r[at('extent layer name')]??''),scale:String(r[at('scale')]??''),layers:[]};
+  for(let c=6;c<Math.max(r.length,h.length);c+=3){const name=String(r[c]??'').trim(),legend=String(r[c+1]??''),maps=String(r[c+2]??'');if(name)f.layers.push({name,legend,maps})}
+  figures.push(f);
+ }
+ if(!figures.length)throw new Error('No figures found: the Title column is empty.');
+ state.figures=figures;lockManualEdits();
+ const first=figures[0];$('#exportFolder').value=first.folder;$('#defaultExtent').value=first.extent;$('#defaultScale').value=first.scale;
+ saveWorkingState();renderFigures();updateStatus();return figures.length;
+}
+
+// Minimal XLSX writer: creates a valid uncompressed ZIP package without external libraries.
+function crc32(bytes){let c=-1;for(let b of bytes){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xEDB88320:0)}return(c^(-1))>>>0}
+function u16(n){return [n&255,(n>>>8)&255]} function u32(n){return[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]}
+function zipStore(files){let enc=new TextEncoder(),parts=[],central=[],offset=0;for(let f of files){let name=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):f.data,crc=crc32(data),local=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...name]);parts.push(local,data);let cen=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(name.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...name]);central.push(cen);offset+=local.length+data.length}let csize=central.reduce((a,b)=>a+b.length,0),end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(csize),...u32(offset),...u16(0)]);return new Blob([...parts,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function xmlEscape(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')}
+function colName(n){let s='';while(n){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)}return s}
+function xlsxBlob(data){let sheetRows=data.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{let ref=colName(ci+1)+(ri+1);if(ri>0&&ci===5&&v!==''&&!isNaN(Number(v)))return `<c r="${ref}"><v>${Number(v)}</v></c>`;return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(v)}</t></is></c>`}).join('')}</row>`).join('');let end=colName(data[0].length)+data.length;let sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${end}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${colName(data[0].length)}1"/></worksheet>`;return zipStore([
+{name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`},
+{name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+{name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Maps" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+{name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`},
+{name:'xl/worksheets/sheet1.xml',data:sheet}])}
+function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('#downloadXlsx').onclick=()=>{let v=preview();if(v.errs.length){alert('Fix the errors before exporting.');return}download(xlsxBlob(rows()),'depth_maps3.xlsx')};
+$('#saveJson').onclick=()=>{let settings={damMode:$('#damMode').checked,scenarios:$('#scenarios').value,displayNames:$('#displayNames').value,titlePattern:$('#titlePattern').value,filePattern:$('#filePattern').value,generationOrder:$('#generationOrder').value,resultMaps:$('#resultMaps').value,exportFolder:$('#exportFolder').value,defaultExtent:$('#defaultExtent').value,defaultScale:$('#defaultScale').value,startNumber:$('#startNumber').value,figurePrefix:$('#figurePrefix').value};download(new Blob([JSON.stringify({settings,state},null,2)],{type:'application/json'}),'qgis_map_builder_config.json')};
+$('#importXlsx').onchange=async e=>{const status=$('#importStatus');try{const file=e.target.files[0];if(!file)return;status.className='status show warn';status.textContent='Reading '+file.name+'...';const count=importRowsToFigures(await readXlsxRows(file));status.className='status show ok';status.innerHTML='✓ Imported <b>'+count+'</b> figures. You can now edit them in Generated figures.';showTab('figures')}catch(err){status.className='status show err';status.textContent='Import failed: '+err.message}finally{e.target.value=''}};
+$('#loadJson').onchange=async e=>{let obj=JSON.parse(await e.target.files[0].text());manualEditsLocked=true;Object.assign(state,obj.state||{});let s=obj.settings||{};Object.entries(s).forEach(([k,v])=>{let el=$('#'+k);if(el){if(el.type==='checkbox')el.checked=v;else el.value=v}});restoreWorkingState();renderVariables();renderCommon();renderFigures();updateStatus();$('#damSettings').classList.toggle('hidden',!$('#damMode').checked)};
+$('#refreshPreview').onclick=preview;$('#generateBtn').onclick=()=>{manualEditsLocked=false;generate(true)};$('#clearAllBtn').onclick=()=>{if(confirm('Clear all figures and common layers?')){state.figures=[];state.common=[];localStorage.removeItem(STORAGE_KEY);renderCommon();renderFigures();updateStatus()}};
+$('#damMode').onchange=e=>{ $('#damSettings').classList.toggle('hidden',!e.target.checked); scheduleAutoGenerate(); };
+['scenarios','displayNames','titlePattern','filePattern','generationOrder','resultMaps','exportFolder','defaultExtent','defaultScale','startNumber','figurePrefix'].forEach(id=>{
+ const el=$('#'+id); if(el) el.addEventListener('input',scheduleAutoGenerate);
+});
+$('#variableRows').addEventListener('change',scheduleAutoGenerate);
+$('#variableRows').addEventListener('input',scheduleAutoGenerate);
+function showTab(id){$$('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));$$('.panel').forEach(x=>x.classList.toggle('active',x.id===id));if(id==='preview')preview()}
+$$('.tab').forEach(t=>t.onclick=()=>showTab(t.dataset.tab));
+renderVariables();renderCommon();renderFigures();updateStatus();
+</script>
+</body></html>
