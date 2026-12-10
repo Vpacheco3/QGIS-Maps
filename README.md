@@ -77,6 +77,10 @@ To check/change IDs, open **Project → Layout Manager**, open the layout, selec
 
 > The map items are sorted by their **Item IDs** and treated as Map 1, Map 2, etc. Set IDs so that alphabetical sorting corresponds to the order you intend. The **first** map item is also used for the legend and is the **only** map whose extent/scale is adjusted from Excel. Other map items retain their template extent/scale.
 
+## Optional HTML Excel Builder
+
+To create the required Excel configuration without manually entering all columns, open **`QGIS_Map_Excel_Builder_EN.html`** in Microsoft Edge or Chrome. This browser-based tool lets you define common layers, generate figures automatically from dam-break scenarios and result variables, or add and edit figures manually. You can configure figure titles, numbering, export folders, filenames, map extents, scales, legend labels, layer order, and map assignments. Use the **Preview and Excel** tab to validate the configuration and download the `.xlsx` workbook, then set `ruta_excel` in `QGIS_mapgenerator.py` to that downloaded file's location. The builder can also import an existing workbook in the expected format and save or load a JSON configuration. It runs locally in the browser and does not require QGIS to prepare the Excel file; QGIS is required later to generate the maps. **Review the exported workbook before running the Python script**, particularly layer names, map assignments, and output paths.
+
 ## 4. Excel workbook format
 
 The script reads the **active worksheet**, starting at **row 2**. Row 1 should contain headers. Each subsequent row represents one figure. Processing **stops at the first blank Title cell**.
@@ -249,11 +253,12 @@ Before running a large batch:
 QGIS-map-generator/
 ├── QGIS_mapgenerator.py
 ├── README.md
+├── QGIS_Map_Excel_Builder_EN.html
 └── examples/
     └── map_configuration_example.xlsx  (optional, sanitized example)
 ```
 
-A sample Excel workbook and the approved GHD layout are **not provided** with the script. If your team shares them separately, use the appropriate internal storage location and access controls.
+The HTML builder can generate the required Excel workbook; a pre-filled sample workbook and the approved GHD layout are **not provided** with the script. If your team shares them separately, use the appropriate internal storage location and access controls.
 
 ## 13. Typical workflow summary
 
