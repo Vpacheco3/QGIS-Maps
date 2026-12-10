@@ -1,4 +1,4 @@
-# QGIS-Maps# QGIS Map Generator
+# QGIS Map Generator
 
 **Batch figure generation for QGIS using an Excel configuration workbook and a prepared GHD-style print layout.**
 
